@@ -48,6 +48,10 @@ After restarting **fman**, you will have the ability to set favorite directories
 
 <Alt+4> - Set the current panel to go to the fourth directory memory location.
 
+### Windows Hot Directory Shortcuts
+
+On Windows, use <Ctrl+Shift+1> through <Ctrl+Shift+4> to set hot directory slots 1-4, and <Alt+1> through <Alt+4> to visit those slots. fman stores these shortcuts as `Digit1` through `Digit4`, which identify the physical number-row keys instead of the characters produced by the active keyboard layout. This keeps the shortcuts consistent when you change layouts. Other shortcuts keep their existing names.
+
 ### Commands
 
 `Go To Favorite` - This command will display a list of favorites by their assigned names for the user to choose from. As you type letters in the name, the list is shortened. Once one is selected, the current panel is moved to that directory.
