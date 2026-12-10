@@ -4,13 +4,13 @@ from dataclasses import dataclass
 from enum import Enum
 
 from .favorite_commands import favorite_items
-from .pair_commands import favorite_pair_names
+from .layout_store import layout_names
 from .pop_dir import recent_dirs
 
 
 class EntryKind(str, Enum):
     FAVORITE = 'favorite'
-    PAIR = 'pair'
+    LAYOUT = 'layout'
     HISTORY = 'history'
 
 
@@ -28,23 +28,23 @@ class PanelSection:
 
 
 FAVORITES_SECTION = 'Favorites'
-PAIRS_SECTION = 'Favorite pairs'
+LAYOUTS_SECTION = 'Layouts'
 HISTORY_SECTION = 'History'
 
 
 def build_panel_sections() -> list[PanelSection]:
-    """Return favorite, pair, and recent-directory sections in display order."""
+    """Return favorite, layout, and recent-directory sections in display order."""
     favorites = tuple(
         PanelEntry(EntryKind.FAVORITE, name, name)
         for name in favorite_items())
-    pairs = tuple(
-        PanelEntry(EntryKind.PAIR, name, name)
-        for name in favorite_pair_names())
+    layouts = tuple(
+        PanelEntry(EntryKind.LAYOUT, name, name)
+        for name in layout_names())
     history = tuple(
         PanelEntry(EntryKind.HISTORY, path, path)
         for path in recent_dirs())
     return [
         PanelSection(FAVORITES_SECTION, favorites),
-        PanelSection(PAIRS_SECTION, pairs),
+        PanelSection(LAYOUTS_SECTION, layouts),
         PanelSection(HISTORY_SECTION, history),
     ]

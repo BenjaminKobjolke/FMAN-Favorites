@@ -9,10 +9,10 @@ from fman import (
     DirectoryPaneCommand, QuicksearchItem,
     clear_status_message, show_quicksearch, show_status_message, show_prompt,
 )
-from fman.url import as_human_readable, as_url
+from fman.url import as_human_readable
 from .ftp_support import _ftp, _show_ftp
 from .matching import match_query
-from .paths import FAVORITELIST, expandDirPath, shortenDirPath
+from .paths import FAVORITELIST, expand_to_url, shortenDirPath
 
 
 #
@@ -39,10 +39,7 @@ def favorite_url(dir_name: str) -> str | None:
     """Return the URL for a local favorite, or None when it is unknown."""
     for favorite_name, favorite_path in _local_favorite_entries():
         if favorite_name == dir_name:
-            expanded_path = expandDirPath(favorite_path)
-            if '://' in favorite_path:
-                return expanded_path
-            return as_url(expanded_path)
+            return expand_to_url(favorite_path)
     return None
 
 

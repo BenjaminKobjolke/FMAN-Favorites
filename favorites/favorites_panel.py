@@ -11,7 +11,7 @@ from fman.impl.util.qt.thread import run_in_main_thread
 from fman.url import as_url
 
 from .favorite_commands import open_favorite
-from .pair_commands import open_favorite_pair
+from .layout_commands import apply_layout
 from .panel_entries import EntryKind, PanelEntry, build_panel_sections
 
 
@@ -134,8 +134,10 @@ class OpenFavoritesPanelEntry(DirectoryPaneCommand):
         entry_kind = EntryKind(kind)
         if entry_kind is EntryKind.FAVORITE:
             open_favorite(self.pane, value)
-        elif entry_kind is EntryKind.PAIR:
-            open_favorite_pair(self.pane.window, value)
+        elif entry_kind is EntryKind.LAYOUT:
+            # apply_layout focuses the saved pane and may have removed self.pane
+            apply_layout(self.pane.window, value)
+            return
         else:
             self.pane.set_path(as_url(value))
         self.pane.focus()

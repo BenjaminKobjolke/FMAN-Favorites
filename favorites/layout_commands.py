@@ -1,0 +1,90 @@
+"""Palette commands that save, open and delete named pane layouts."""
+
+from typing import Any, Callable, Iterator
+
+from fman import (
+    DirectoryPaneCommand, QuicksearchItem, clear_status_message,
+    show_prompt, show_quicksearch, show_status_message,
+)
+from fman.url import as_human_readable
+from .layout_store import (
+    Layout, delete_layout, find_layout, layout_names, load_layouts, save_layout,
+)
+from .matching import match_query
+from .paths import expand_to_url, shortenDirPath
+
+
+def _directory_panes(window: Any) -> list[Any]:
+    # Panes with a mounted widget (the Favorites panel) are not part of a layout.
+    return [pane for pane in window.get_panes()
+            if pane.get_mounted_widget() is None]
+
+
+def _suggest(names: list[str], query: str) -> Iterator[Any]:
+    for name in names:
+        match = match_query(name, query)
+        if match or not query:
+            yield QuicksearchItem(name, highlight=match)
+
+
+def _pick_layout(status: str, suggest: Callable[[str], Iterator[Any]]) -> str | None:
+    show_status_message(status)
+    try:
+        result = show_quicksearch(suggest)
+        return result[1] if result else None
+    finally:
+        clear_status_message()
+
+
+def apply_layout(window: Any, name: str) -> None:
+    """Match the window's directory panes to the named layout and focus its pane."""
+    layout = find_layout(name)
+    if layout is None:
+        return
+    panes = _directory_panes(window)
+    while len(panes) < len(layout.panes):
+        panes.append(window.add_pane())
+    for pane in panes[len(layout.panes):]:
+        window.remove_pane(pane)
+    for pane, path in zip(panes, layout.panes):
+        pane.set_path(expand_to_url(path))
+    panes[layout.focus].focus()
+
+
+class SaveLayout(DirectoryPaneCommand):
+    """Save every directory pane's folder and the focused pane under a name."""
+
+    def __call__(self) -> None:
+        name, checked = show_prompt('Name this layout:')
+        name = (name or '').strip()
+        if not checked or not name:
+            return
+        panes = _directory_panes(self.pane.window)
+        focus = panes.index(self.pane) if self.pane in panes else 0
+        paths = [shortenDirPath(as_human_readable(pane.get_path()))
+                 for pane in panes]
+        save_layout(name, Layout(paths, focus))
+
+
+class OpenLayout(DirectoryPaneCommand):
+    """Pick a saved layout and open it."""
+
+    def __call__(self) -> None:
+        name = _pick_layout('Layout Selection', self._suggest_layout)
+        if name is not None:
+            apply_layout(self.pane.window, name)
+
+    def _suggest_layout(self, query: str) -> Iterator[Any]:
+        return _suggest(layout_names(), query)
+
+
+class DeleteLayout(DirectoryPaneCommand):
+    """Pick a saved layout and delete it."""
+
+    def __call__(self) -> None:
+        name = _pick_layout('Delete Layout', self._suggest_layout)
+        if name is not None:
+            delete_layout(name)
+
+    def _suggest_layout(self, query: str) -> Iterator[Any]:
+        return _suggest(list(load_layouts()), query)

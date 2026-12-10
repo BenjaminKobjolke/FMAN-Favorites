@@ -1,0 +1,99 @@
+"""Saved pane layouts, kept in a JSON settings file.
+
+fman's Settings Sync can carry that file between machines.
+"""
+
+import os
+from dataclasses import dataclass
+from typing import Any
+
+import fman
+
+from .paths import FAVORITEPAIRS
+
+LAYOUTS_FILE = 'Favorites Layouts.json'
+HOME_LAYOUT_NAME = 'Home'
+
+
+@dataclass(frozen=True)
+class Layout:
+    """Pane folders from left to right and the index of the focused pane."""
+    panes: list[str]
+    focus: int = 0
+
+    def to_json(self) -> dict[str, Any]:
+        return {'panes': list(self.panes), 'focus': self.focus}
+
+
+HOME_LAYOUT = Layout(['~', '~'])
+
+
+def _parse_layout(value: Any) -> Layout | None:
+    """Return the stored entry as a Layout, or None when synced data is malformed."""
+    if not isinstance(value, dict):
+        return None
+    panes = value.get('panes')
+    if not isinstance(panes, list) or not panes or \
+            not all(isinstance(path, str) for path in panes):
+        return None
+    focus = value.get('focus', 0)
+    if not isinstance(focus, int) or not 0 <= focus < len(panes):
+        focus = 0
+    return Layout(list(panes), focus)
+
+
+def _migrated_pairs() -> dict[str, Any]:
+    """Turn the legacy `name|left|right` pairs into two-pane layouts."""
+    layouts: dict[str, Any] = {}
+    if os.path.isfile(FAVORITEPAIRS):
+        with open(FAVORITEPAIRS, 'r') as file:
+            for line in file:
+                parts = line.strip().split('|')
+                if len(parts) >= 3:
+                    layouts[parts[0]] = Layout(parts[1:3]).to_json()
+    return layouts
+
+
+def _stored() -> dict[str, Any]:
+    raw = fman.load_json(LAYOUTS_FILE, default=None)
+    if raw is None:
+        # The pairs file stays untouched because an Alfred workflow still reads it.
+        raw = _migrated_pairs()
+        fman.save_json(LAYOUTS_FILE, raw)
+    return dict(raw) if isinstance(raw, dict) else {}
+
+
+def load_layouts() -> dict[str, Layout]:
+    """Return the valid stored layouts by name, migrating old pairs on first use."""
+    layouts = {}
+    for name, value in _stored().items():
+        layout = _parse_layout(value)
+        if layout is not None:
+            layouts[name] = layout
+    return layouts
+
+
+def layout_names() -> list[str]:
+    """Return the built-in Home layout followed by the stored layout names."""
+    return [HOME_LAYOUT_NAME] + list(load_layouts())
+
+
+def find_layout(name: str) -> Layout | None:
+    """Return the named layout, Home included, or None when it is unknown."""
+    if name == HOME_LAYOUT_NAME:
+        return HOME_LAYOUT
+    return load_layouts().get(name)
+
+
+def save_layout(name: str, layout: Layout) -> None:
+    """Store the layout under its name, replacing an older one."""
+    stored = _stored()
+    stored[name] = layout.to_json()
+    fman.save_json(LAYOUTS_FILE, stored)
+
+
+def delete_layout(name: str) -> None:
+    """Remove the named layout when it is stored."""
+    stored = _stored()
+    if stored.pop(name, None) is not None:
+        fman.save_json(LAYOUTS_FILE, stored)

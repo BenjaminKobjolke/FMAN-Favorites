@@ -3,6 +3,8 @@
 import os
 import re
 
+from fman.url import as_url
+
 
 # These files also feed an Alfred workflow that reads the same favorites.
 HOMEDIR = os.path.expanduser("~")
@@ -27,6 +29,14 @@ def expandDirPath(dir):
                     if match.group(1) == shortName:
                         dirName = shortPath + dir[match.end(1) + 2:]
     return os.path.expanduser(dirName)
+
+
+def expand_to_url(saved_path: str) -> str:
+    """Expand a saved favorite path into the URL a pane can open."""
+    expanded_path = expandDirPath(saved_path)
+    if '://' in saved_path:
+        return expanded_path
+    return as_url(expanded_path)
 
 
 def shortenDirPath(dir):

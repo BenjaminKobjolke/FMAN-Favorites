@@ -18,6 +18,8 @@ class FavoritesTestBase(unittest.TestCase):
         self.bookmarks = {}
         self.connections = []
         self.saved = []
+        # None stands for a missing file; tests that migrate pairs set it.
+        self.layouts = {}
         self.fman = types.ModuleType('fman')
         self.fman.DirectoryPaneCommand = type('DirectoryPaneCommand', (), {})
         self.fman.DirectoryPaneListener = type('DirectoryPaneListener', (), {})
@@ -43,10 +45,17 @@ class FavoritesTestBase(unittest.TestCase):
                 return self.settings
             if name == 'FTP Bookmarks.json':
                 return self.bookmarks
+            if name == 'Favorites Layouts.json':
+                return default if self.layouts is None else self.layouts
             return default
 
+        def save_json(name, value=None):
+            self.saved.append(name)
+            if name == 'Favorites Layouts.json':
+                self.layouts = value
+
         self.fman.load_json = load_json
-        self.fman.save_json = self.saved.append
+        self.fman.save_json = save_json
         self.url_module = types.ModuleType('fman.url')
         self.url_module.as_human_readable = str
         self.url_module.as_url = str
@@ -115,9 +124,9 @@ class FtpFavoritesTests(FavoritesTestBase):
 
     def test_package_exposes_every_command_class(self):
         command_names = (
-            'GoToFavoritePair', 'ToggleFtpInFavorites', 'GoToFavorite',
-            'RemoveFavoriteDirectoryPairs', 'RemoveFavoriteDirectory',
-            'RemoveShortenerDirectory', 'SetFavoriteDirectoryPairs',
+            'OpenLayout', 'ToggleFtpInFavorites', 'GoToFavorite',
+            'DeleteLayout', 'RemoveFavoriteDirectory',
+            'RemoveShortenerDirectory', 'SaveLayout',
             'SetFavoriteDirectory', 'SetShortenDirectory', 'SetHotDir',
             'GoToHotDir', 'PopdirectoryListener', 'PopDir',
             'ListAllHotdirs', 'ClearHotdirs',

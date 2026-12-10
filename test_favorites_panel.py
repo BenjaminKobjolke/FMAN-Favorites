@@ -12,29 +12,27 @@ class FavoritesPanelTests(FavoritesTestBase):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)
         self.favorite_file = os.path.join(self.temp_dir.name, 'favorites')
-        self.pair_file = os.path.join(self.temp_dir.name, 'pairs')
 
     def _write(self, path, contents):
         with open(path, 'w') as file:
             file.write(contents)
 
-    def test_build_panel_sections_contains_favorites_pairs_and_history(self):
-        from favorites import favorite_commands, pair_commands, pop_dir
+    def test_build_panel_sections_contains_favorites_layouts_and_history(self):
+        from favorites import favorite_commands, pop_dir
         from favorites.panel_entries import EntryKind, build_panel_sections
 
         self._write(self.favorite_file, 'Work|~/work\n')
-        self._write(self.pair_file, 'Code|~/code|~/other\n')
+        self.layouts = {'Code': {'panes': ['~/code', '~/other'], 'focus': 0}}
         pop_dir.POPDIR = ['/new', '/old'] + [''] * 8
         pop_dir.LASTPOP = 1
         self.settings['show_ftp'] = True
         self.bookmarks['ftp://example.test'] = ('ftp://example.test', '/')
         self.connections.append(('ftp://connected.test', 'ftp://connected.test/docs'))
 
-        with patch.object(favorite_commands, 'FAVORITELIST', self.favorite_file), \
-                patch.object(pair_commands, 'FAVORITEPAIRS', self.pair_file):
+        with patch.object(favorite_commands, 'FAVORITELIST', self.favorite_file):
             sections = build_panel_sections()
 
-        self.assertEqual(['Favorites', 'Favorite pairs', 'History'],
+        self.assertEqual(['Favorites', 'Layouts', 'History'],
                          [section.title for section in sections])
         self.assertEqual(
             [(EntryKind.FAVORITE, 'Home'), (EntryKind.FAVORITE, 'Work'),
@@ -42,7 +40,7 @@ class FavoritesPanelTests(FavoritesTestBase):
              (EntryKind.FAVORITE, 'FTP open: ftp://connected.test')],
             [(entry.kind, entry.label) for entry in sections[0].entries])
         self.assertEqual(
-            [(EntryKind.PAIR, 'Home'), (EntryKind.PAIR, 'Code')],
+            [(EntryKind.LAYOUT, 'Home'), (EntryKind.LAYOUT, 'Code')],
             [(entry.kind, entry.label) for entry in sections[1].entries])
         self.assertEqual(
             [(EntryKind.HISTORY, '/old'), (EntryKind.HISTORY, '/new')],
@@ -65,22 +63,22 @@ class FavoritesPanelTests(FavoritesTestBase):
 
         pane = Mock(spec=['run_command', 'set_path', 'focus', 'get_colors',
                           'get_mounted_widget', 'window', 'get_path'])
-        pair_panes = [Mock(spec=['run_command', 'set_path', 'focus', 'get_path']),
-                      Mock(spec=['run_command', 'set_path', 'focus', 'get_path'])]
-        pane.window.get_panes.return_value = pair_panes
         command = OpenFavoritesPanelEntry()
         command.pane = pane
 
         with patch.object(favorites_panel, 'open_favorite') as open_favorite, \
-                patch.object(favorites_panel, 'open_favorite_pair') as open_pair:
+                patch.object(favorites_panel, 'apply_layout') as apply_layout:
             command(EntryKind.FAVORITE.value, 'Work')
             open_favorite.assert_called_once_with(pane, 'Work')
-            command(EntryKind.PAIR.value, 'Code')
-            open_pair.assert_called_once_with(pane.window, 'Code')
+            pane.focus.reset_mock()
+            command(EntryKind.LAYOUT.value, 'Code')
+            apply_layout.assert_called_once_with(pane.window, 'Code')
+            # apply_layout focuses the saved pane; self.pane may be removed
+            pane.focus.assert_not_called()
             command(EntryKind.HISTORY.value, '/recent')
 
         pane.set_path.assert_called_once_with('/recent')
-        self.assertEqual(3, pane.focus.call_count)
+        pane.focus.assert_called_once_with()
 
     def test_open_panel_entry_rejects_unknown_kind(self):
         from favorites.favorites_panel import OpenFavoritesPanelEntry

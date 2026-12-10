@@ -16,11 +16,7 @@ try:
         ListAllHotdirs,
         SetHotDir,
     )
-    from .pair_commands import (
-        GoToFavoritePair,
-        RemoveFavoriteDirectoryPairs,
-        SetFavoriteDirectoryPairs,
-    )
+    from .layout_commands import DeleteLayout, OpenLayout, SaveLayout
     from .pop_dir import PopDir, PopdirectoryListener
     from .shortener_commands import RemoveShortenerDirectory, SetShortenDirectory
 except ModuleNotFoundError as error:
@@ -31,15 +27,15 @@ except ModuleNotFoundError as error:
     __all__ = []
 else:
     __all__ = [
-        "GoToFavoritePair",
+        "OpenLayout",
         "ToggleFtpInFavorites",
         "GoToFavorite",
         "CopyToFavorite",
         "MoveToFavorite",
-        "RemoveFavoriteDirectoryPairs",
+        "DeleteLayout",
         "RemoveFavoriteDirectory",
         "RemoveShortenerDirectory",
-        "SetFavoriteDirectoryPairs",
+        "SaveLayout",
         "SetFavoriteDirectory",
         "SetShortenDirectory",
         "SetHotDir",
