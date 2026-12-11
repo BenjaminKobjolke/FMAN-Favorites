@@ -22,12 +22,15 @@ class Layout:
     focus: int = 0
     tabs: list[list[str]] | None = None
     active_tabs: list[int] | None = None
+    tab_names: list[list[str | None]] | None = None
 
     def to_json(self) -> dict[str, Any]:
         value: dict[str, Any] = {'panes': list(self.panes), 'focus': self.focus}
         if self.tabs is not None:
             value['tabs'] = self.tabs
             value['active_tabs'] = self.active_tabs
+            if self.tab_names is not None:
+                value['tab_names'] = self.tab_names
         return value
 
 
@@ -56,7 +59,15 @@ def _parse_layout(value: Any) -> Layout | None:
                     for tab, index in zip(tabs, active_tabs)):
         tabs = None
         active_tabs = None
-    return Layout(list(panes), focus, tabs, active_tabs)
+    tab_names = value.get('tab_names')
+    if tab_names is not None and (
+            tabs is None or not isinstance(tab_names, list) or
+            len(tab_names) != len(panes) or
+            not all(isinstance(names, list) and len(names) == len(tab) and
+                    all(name is None or isinstance(name, str) for name in names)
+                    for names, tab in zip(tab_names, tabs or []))):
+        tab_names = None
+    return Layout(list(panes), focus, tabs, active_tabs, tab_names)
 
 
 def _migrated_pairs() -> dict[str, Any]:

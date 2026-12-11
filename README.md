@@ -62,7 +62,7 @@ On Windows, use <Ctrl+Shift+1> through <Ctrl+Shift+4> to set hot directory slots
 
 When the `FMAN_FTPClient` plugin is installed, the command `Toggle FTP In Favorites` is available in the command palette. It switches the `show_ftp` setting in `Favorites Settings.json` on or off (off by default). When enabled, `Go To Favorite` (`Ctrl+0`) also lists FTP bookmarks as `FTP: <alias>` and active connections as `FTP open: <server>`. Selecting a bookmark opens its default path; selecting an active connection returns to its last visited path. The toggle command is hidden when the FTP plugin is not installed.
 
-`Open Layout` - This command shows a list of saved layouts by name, with the built-in `Home` layout (two panes in your home folder) first. When you pick one, panes are added or removed until the window has the saved number of directory panes, each pane restores its saved tabs and active tab in fman++, and the saved pane gets the focus. Layouts without tab data, including older layouts and `Home`, open one tab per pane. The Favorites panel is never counted, saved or removed.
+`Open Layout` - This command shows a list of saved layouts by name, with the built-in `Home` layout (two panes in your home folder) first. When you pick one, panes are added or removed until the window has the saved number of directory panes, each pane restores its saved folders, custom tab names and active tab, and the saved pane gets the focus. Layouts saved before tab names were supported still open with one unnamed tab per pane. The Favorites panel is never counted, saved or removed. Restoring multiple tabs and names requires fman++ with the renamable-tabs API; older fman builds open one folder per pane.
 
 `Remove Favorite Directory` - This command will remove the selected favorite directory.
 
@@ -70,7 +70,7 @@ When the `FMAN_FTPClient` plugin is installed, the command `Toggle FTP In Favori
 
 `Set Favorite Directory` - This command sets the currently highlighted directory as a favorite. If the path contains a shortener's path, then it will be shortened to that shorener's name in double brackets.
 
-`Save Layout` - This command asks for a name and saves every directory pane's tabs and active tab in fman++, along with which pane has the focus. Saving under an existing name replaces that layout. Folders are shortened with your shorteners like favorites are.
+`Save Layout` - This command asks for a name and saves every directory pane's tabs, custom tab names and active tab, along with which pane has the focus. Saving under an existing name replaces that layout. Folders are shortened with your shorteners like favorites are. This requires fman++ with the renamable-tabs API; older fman builds keep saving one folder per pane.
 
 `Set Shorten Directory` - This command asks the user for a shortener name and creates a new shortener to that directory. Access via command palette (`Shift+Cmd+P` or `Shift+Ctrl+P`) and type "Set Shorten Directory".
 
@@ -92,7 +92,7 @@ When the `FMAN_FTPClient` plugin is installed, the command `Toggle FTP In Favori
 
 `~/.shortenerdirs` - This file contains all the shortener directories and their names. It is in the same format as the `~/.favoritedirs` file. Once you create this file, copy it to your Dropbox location and link it back to this location. Now you can share your favorites between systems.
 
-`Favorites Layouts (<OS>).json` - This file in fman's `Plugins/User/Settings` folder holds the saved layouts. Each entry is keyed by layout name and lists the active folder for each pane (`panes`), the 0-based index of the focused pane (`focus`), each pane's tab locations (`tabs`), and the 0-based active-tab index for each pane (`active_tabs`). It is a fman settings file so that fman++ Settings Sync can carry it between computers once Settings Sync supports it; until then layouts stay on each computer.
+`Favorites Layouts (<OS>).json` - This file in fman's `Plugins/User/Settings` folder holds the saved layouts. Each entry is keyed by layout name and lists the active folder for each pane (`panes`), the 0-based index of the focused pane (`focus`), each pane's tab locations (`tabs`), the 0-based active-tab index for each pane (`active_tabs`), and, when available, each tab's custom name (`tab_names`). Older layouts without names continue to load with unnamed tabs. It is a fman settings file so that fman++ Settings Sync can carry it between computers once Settings Sync supports it; until then layouts stay on each computer.
 
 `~/.favoritepairs` - The favorite pairs of older versions. The first time the new version runs, every pair is copied once into the layouts file as a two-pane layout. The plugin no longer writes this file and leaves it in place for other tools that read it.
 
@@ -136,8 +136,8 @@ You can also save and restore directory locations in the hot directory memory. T
 - The ability to set a favorite directory.
 - The ability to go to a favorite directory.
 - A pane listing favorites, layouts, and recent directory history.
-- Save the current panes (any number), their folders and the focused pane as a named layout.
-- Open a saved layout, adding or removing panes as needed.
+- Save the current panes (any number), every tab's folder and custom name, active tabs and the focused pane as a named layout when fman++ provides the renamable-tabs API; otherwise save one folder per pane.
+- Open a saved layout, restoring its folders, tab names and active tabs when supported, and adding or removing panes as needed. Layouts saved before tab names were supported open with one unnamed tab per pane.
 - Remove a favorite directory.
 - Delete a saved layout.
 - Set up directories as shorteners with a name. Then all paths under that directory will be set to the shortener's name and expanded to that path when going to it. This gives the ability to share favorites between system just using the paths in common.

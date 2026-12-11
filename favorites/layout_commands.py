@@ -51,12 +51,17 @@ def apply_layout(window: Any, name: str) -> None:
     for pane in panes[len(layout.panes):]:
         window.remove_pane(pane)
     for index, (pane, path) in enumerate(zip(panes, layout.panes)):
-        if _has_tab_api(pane):
+        if hasattr(pane, 'set_tabs'):
             locations = layout.tabs[index] if layout.tabs is not None else [path]
+            names = (layout.tab_names[index] if layout.tab_names is not None
+                     else [None] * len(locations))
             active_index = (layout.active_tabs[index]
                             if layout.active_tabs is not None else 0)
-            pane.set_tabs([expand_to_url(location) for location in locations],
-                          active_index)
+            pane.set_tabs({
+                'tabs': [expand_to_url(location) for location in locations],
+                'tab_names': names,
+                'active_tab': active_index,
+            })
         else:
             pane.set_path(expand_to_url(path))
     panes[layout.focus].focus()
@@ -75,14 +80,17 @@ class SaveLayout(DirectoryPaneCommand):
         if panes and all(_has_tab_api(pane) for pane in panes):
             tabs = []
             active_tabs = []
+            tab_names = []
             for pane in panes:
-                locations, active_index = pane.get_tabs()
+                settings = pane.get_tabs()
+                locations = settings['tabs']
                 tabs.append([shortenDirPath(as_human_readable(location))
                              for location in locations])
-                active_tabs.append(active_index)
+                tab_names.append(settings['tab_names'])
+                active_tabs.append(settings['active_tab'])
             paths = [pane_tabs[active_index]
                      for pane_tabs, active_index in zip(tabs, active_tabs)]
-            layout = Layout(paths, focus, tabs, active_tabs)
+            layout = Layout(paths, focus, tabs, active_tabs, tab_names)
         else:
             paths = [shortenDirPath(as_human_readable(pane.get_path()))
                      for pane in panes]
