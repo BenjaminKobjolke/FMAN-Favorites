@@ -20,9 +20,15 @@ class Layout:
     """Pane folders from left to right and the index of the focused pane."""
     panes: list[str]
     focus: int = 0
+    tabs: list[list[str]] | None = None
+    active_tabs: list[int] | None = None
 
     def to_json(self) -> dict[str, Any]:
-        return {'panes': list(self.panes), 'focus': self.focus}
+        value: dict[str, Any] = {'panes': list(self.panes), 'focus': self.focus}
+        if self.tabs is not None:
+            value['tabs'] = self.tabs
+            value['active_tabs'] = self.active_tabs
+        return value
 
 
 HOME_LAYOUT = Layout(['~', '~'])
@@ -39,7 +45,18 @@ def _parse_layout(value: Any) -> Layout | None:
     focus = value.get('focus', 0)
     if not isinstance(focus, int) or not 0 <= focus < len(panes):
         focus = 0
-    return Layout(list(panes), focus)
+    tabs = value.get('tabs')
+    active_tabs = value.get('active_tabs')
+    if not isinstance(tabs, list) or not isinstance(active_tabs, list) or \
+            len(tabs) != len(panes) or len(active_tabs) != len(panes) or \
+            not all(isinstance(tab, list) and tab and
+                    all(isinstance(path, str) for path in tab) for tab in tabs) or \
+            not all(isinstance(index, int) and not isinstance(index, bool) and
+                    0 <= index < len(tab)
+                    for tab, index in zip(tabs, active_tabs)):
+        tabs = None
+        active_tabs = None
+    return Layout(list(panes), focus, tabs, active_tabs)
 
 
 def _migrated_pairs() -> dict[str, Any]:

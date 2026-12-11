@@ -20,6 +20,10 @@ def _directory_panes(window: Any) -> list[Any]:
             if pane.get_mounted_widget() is None]
 
 
+def _has_tab_api(pane: Any) -> bool:
+    return hasattr(pane, 'get_tabs')
+
+
 def _suggest(names: list[str], query: str) -> Iterator[Any]:
     for name in names:
         match = match_query(name, query)
@@ -46,8 +50,15 @@ def apply_layout(window: Any, name: str) -> None:
         panes.append(window.add_pane())
     for pane in panes[len(layout.panes):]:
         window.remove_pane(pane)
-    for pane, path in zip(panes, layout.panes):
-        pane.set_path(expand_to_url(path))
+    for index, (pane, path) in enumerate(zip(panes, layout.panes)):
+        if _has_tab_api(pane):
+            locations = layout.tabs[index] if layout.tabs is not None else [path]
+            active_index = (layout.active_tabs[index]
+                            if layout.active_tabs is not None else 0)
+            pane.set_tabs([expand_to_url(location) for location in locations],
+                          active_index)
+        else:
+            pane.set_path(expand_to_url(path))
     panes[layout.focus].focus()
 
 
@@ -61,9 +72,22 @@ class SaveLayout(DirectoryPaneCommand):
             return
         panes = _directory_panes(self.pane.window)
         focus = panes.index(self.pane) if self.pane in panes else 0
-        paths = [shortenDirPath(as_human_readable(pane.get_path()))
-                 for pane in panes]
-        save_layout(name, Layout(paths, focus))
+        if panes and all(_has_tab_api(pane) for pane in panes):
+            tabs = []
+            active_tabs = []
+            for pane in panes:
+                locations, active_index = pane.get_tabs()
+                tabs.append([shortenDirPath(as_human_readable(location))
+                             for location in locations])
+                active_tabs.append(active_index)
+            paths = [pane_tabs[active_index]
+                     for pane_tabs, active_index in zip(tabs, active_tabs)]
+            layout = Layout(paths, focus, tabs, active_tabs)
+        else:
+            paths = [shortenDirPath(as_human_readable(pane.get_path()))
+                     for pane in panes]
+            layout = Layout(paths, focus)
+        save_layout(name, layout)
 
 
 class OpenLayout(DirectoryPaneCommand):
