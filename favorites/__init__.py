@@ -20,7 +20,7 @@ try:
     from .pop_dir import PopDir, PopdirectoryListener
     from .shortener_commands import RemoveShortenerDirectory, SetShortenDirectory
 except ModuleNotFoundError as error:
-    if error.name != "core":
+    if error.name not in {"core", "fman"}:
         raise
     # fman's core runtime is only available inside fman; unittest discovery
     # imports this package while looking for tests outside that runtime.

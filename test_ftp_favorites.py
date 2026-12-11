@@ -107,10 +107,13 @@ class FavoritesTestBase(unittest.TestCase):
 
 class FtpFavoritesTests(FavoritesTestBase):
 
-    def test_package_imports_without_fman_core_runtime(self):
+    def test_package_imports_without_fman_runtime(self):
         _drop_favorites_modules()
-        sys.modules.pop('core', None)
-        sys.modules.pop('core.quicksearch_matchers', None)
+        for name in list(sys.modules):
+            if name == 'fman' or name.startswith('fman.'):
+                sys.modules.pop(name, None)
+            elif name == 'core' or name.startswith('core.'):
+                sys.modules.pop(name, None)
 
         package = importlib.import_module('favorites')
 
@@ -125,8 +128,8 @@ class FtpFavoritesTests(FavoritesTestBase):
     def test_package_exposes_every_command_class(self):
         command_names = (
             'OpenLayout', 'ToggleFtpInFavorites', 'GoToFavorite',
-            'DeleteLayout', 'RemoveFavoriteDirectory',
-            'RemoveShortenerDirectory', 'SaveLayout',
+            'CopyToFavorite', 'MoveToFavorite', 'DeleteLayout',
+            'RemoveFavoriteDirectory', 'RemoveShortenerDirectory', 'SaveLayout',
             'SetFavoriteDirectory', 'SetShortenDirectory', 'SetHotDir',
             'GoToHotDir', 'PopdirectoryListener', 'PopDir',
             'ListAllHotdirs', 'ClearHotdirs',
