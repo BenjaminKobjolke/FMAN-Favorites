@@ -23,8 +23,8 @@ class FavoritesTestBase(unittest.TestCase):
         self.fman = types.ModuleType('fman')
         self.fman.DirectoryPaneCommand = type('DirectoryPaneCommand', (), {})
         self.fman.DirectoryPaneListener = type('DirectoryPaneListener', (), {})
-        self.fman.QuicksearchItem = lambda item, highlight=None: types.SimpleNamespace(
-            item=item, highlight=highlight)
+        self.fman.QuicksearchItem = lambda item, title=None, highlight=None: \
+            types.SimpleNamespace(item=item, title=title or item, highlight=highlight)
         self.fman.show_prompt = Mock()
         self.fman.show_alert = Mock()
         self.fman.show_quicksearch = Mock()

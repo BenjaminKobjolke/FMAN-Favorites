@@ -12,6 +12,8 @@ import fman
 from .paths import FAVORITEPAIRS
 
 LAYOUTS_FILE = 'Favorites Layouts.json'
+SETTINGS_FILE = 'Favorites Settings.json'
+LAST_LAYOUT_KEY = 'last_layout'
 HOME_LAYOUT_NAME = 'Home'
 
 
@@ -118,6 +120,23 @@ def save_layout(name: str, layout: Layout) -> None:
     stored = _stored()
     stored[name] = layout.to_json()
     fman.save_json(LAYOUTS_FILE, stored)
+
+
+def remember_last_layout(name: str) -> None:
+    """Store the layout last opened or saved, so Save Layout can offer it."""
+    settings = fman.load_json(SETTINGS_FILE, default={}, save_on_quit=True)
+    settings[LAST_LAYOUT_KEY] = name
+    fman.save_json(SETTINGS_FILE)
+
+
+def last_layout_name() -> str | None:
+    """Return the remembered layout name while that layout is still stored."""
+    name = fman.load_json(SETTINGS_FILE, default={}).get(LAST_LAYOUT_KEY)
+    # Home is built in: find_layout ignores a stored copy, so overwriting it is useless.
+    if not isinstance(name, str) or name == HOME_LAYOUT_NAME or \
+            name not in load_layouts():
+        return None
+    return name
 
 
 def delete_layout(name: str) -> None:

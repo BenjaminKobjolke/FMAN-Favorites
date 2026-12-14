@@ -8,10 +8,15 @@ from fman import (
 )
 from fman.url import as_human_readable
 from .layout_store import (
-    Layout, delete_layout, find_layout, layout_names, load_layouts, save_layout,
+    HOME_LAYOUT_NAME, Layout, delete_layout, find_layout, last_layout_name,
+    layout_names, load_layouts, remember_last_layout, save_layout,
 )
 from .matching import match_query
 from .paths import expand_to_url, shortenDirPath
+
+# Fixed values keep a layout named like an action from being mistaken for it.
+_OVERWRITE = 'overwrite'
+_CREATE_NEW = 'new'
 
 
 def _directory_panes(window: Any) -> list[Any]:
@@ -65,37 +70,58 @@ def apply_layout(window: Any, name: str) -> None:
         else:
             pane.set_path(expand_to_url(path))
     panes[layout.focus].focus()
+    if name != HOME_LAYOUT_NAME:
+        remember_last_layout(name)
+
+
+def _current_layout(current_pane: Any) -> Layout:
+    """Describe the window's directory panes, their tabs and the focused pane."""
+    panes = _directory_panes(current_pane.window)
+    focus = panes.index(current_pane) if current_pane in panes else 0
+    if panes and all(_has_tab_api(pane) for pane in panes):
+        tabs = []
+        active_tabs = []
+        tab_names = []
+        for pane in panes:
+            settings = pane.get_tabs()
+            locations = settings['tabs']
+            tabs.append([shortenDirPath(as_human_readable(location))
+                         for location in locations])
+            tab_names.append(settings['tab_names'])
+            active_tabs.append(settings['active_tab'])
+        paths = [pane_tabs[active_index]
+                 for pane_tabs, active_index in zip(tabs, active_tabs)]
+        return Layout(paths, focus, tabs, active_tabs, tab_names)
+    paths = [shortenDirPath(as_human_readable(pane.get_path())) for pane in panes]
+    return Layout(paths, focus)
+
+
+def _ask_new_name() -> str | None:
+    name, checked = show_prompt('Name this layout:')
+    name = (name or '').strip()
+    return name if checked and name else None
+
+
+def _choose_name(last: str) -> str | None:
+    """Offer overwriting the last layout or naming a new one; None when cancelled."""
+    items = [QuicksearchItem(_OVERWRITE, 'Overwrite existing: ' + last),
+             QuicksearchItem(_CREATE_NEW, 'Create new layout')]
+    choice = _pick_layout('Save Layout', lambda query: iter(items))
+    if choice == _OVERWRITE:
+        return last
+    return _ask_new_name() if choice == _CREATE_NEW else None
 
 
 class SaveLayout(DirectoryPaneCommand):
     """Save every directory pane's folder and the focused pane under a name."""
 
     def __call__(self) -> None:
-        name, checked = show_prompt('Name this layout:')
-        name = (name or '').strip()
-        if not checked or not name:
+        last = last_layout_name()
+        name = _ask_new_name() if last is None else _choose_name(last)
+        if name is None:
             return
-        panes = _directory_panes(self.pane.window)
-        focus = panes.index(self.pane) if self.pane in panes else 0
-        if panes and all(_has_tab_api(pane) for pane in panes):
-            tabs = []
-            active_tabs = []
-            tab_names = []
-            for pane in panes:
-                settings = pane.get_tabs()
-                locations = settings['tabs']
-                tabs.append([shortenDirPath(as_human_readable(location))
-                             for location in locations])
-                tab_names.append(settings['tab_names'])
-                active_tabs.append(settings['active_tab'])
-            paths = [pane_tabs[active_index]
-                     for pane_tabs, active_index in zip(tabs, active_tabs)]
-            layout = Layout(paths, focus, tabs, active_tabs, tab_names)
-        else:
-            paths = [shortenDirPath(as_human_readable(pane.get_path()))
-                     for pane in panes]
-            layout = Layout(paths, focus)
-        save_layout(name, layout)
+        save_layout(name, _current_layout(self.pane))
+        remember_last_layout(name)
 
 
 class OpenLayout(DirectoryPaneCommand):

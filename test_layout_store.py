@@ -23,6 +23,21 @@ class LayoutStoreTests(LayoutsTestBase):
             Layout(['/b'], tabs=[['/a', '/b']], active_tabs=[1],
                    tab_names=[[None, 'Work']]).to_json())
 
+    def test_last_layout_name_only_returns_stored_layouts(self):
+        self.layouts = {'Work': {'panes': ['/w'], 'focus': 0}}
+
+        for stored, expected in ((None, None), (3, None), ('Gone', None),
+                                 ('Home', None), ('Work', 'Work')):
+            with self.subTest(stored=stored):
+                self.settings['last_layout'] = stored
+                self.assertEqual(expected, self.layout_store.last_layout_name())
+
+    def test_remember_last_layout_saves_settings(self):
+        self.layout_store.remember_last_layout('Work')
+
+        self.assertEqual('Work', self.settings['last_layout'])
+        self.assertEqual(['Favorites Settings.json'], self.saved)
+
     def test_migrates_pairs_once_when_layouts_file_is_missing(self):
         Layout = self.layout_store.Layout
         self.layouts = None
