@@ -1,6 +1,6 @@
 """Track recently visited locations and provide the Pop Dir command."""
 
-from fman import DirectoryPaneCommand, DirectoryPaneListener
+from fman import DirectoryPaneCommand, DirectoryPaneListener, show_status_message
 from fman.url import as_human_readable, as_url
 
 
@@ -38,6 +38,11 @@ class PopdirectoryListener(DirectoryPaneListener):
 class PopDir(DirectoryPaneCommand):
     def __call__(self, dirNum=0):
         global LASTPOP, POPDIR, POPPING
-        LASTPOP = abs(LASTPOP - 1 - dirNum)
+        target = (LASTPOP - 1 - dirNum) % len(POPDIR)
+        # An empty slot was never visited; as_url('') resolves to '.' and fails.
+        if not POPDIR[target]:
+            show_status_message('No earlier directory to go back to.', timeout_secs=3)
+            return
+        LASTPOP = target
         POPPING = True
         self.pane.set_path(as_url(POPDIR[LASTPOP]))
