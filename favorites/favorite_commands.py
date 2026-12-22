@@ -101,7 +101,8 @@ class GoToFavorite(DirectoryPaneCommand):
     def __call__(self):
         show_status_message('Favorite Selection')
         result = show_quicksearch(self._suggest_directory)
-        if result:
+        # Enter on a query without a match returns (query, None).
+        if result and result[1]:
             _, dir_name = result
             open_favorite(self.pane, dir_name)
         else:

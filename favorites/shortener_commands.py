@@ -29,7 +29,8 @@ class RemoveShortenerDirectory(DirectoryPaneCommand):
     def __call__(self):
         show_status_message('Remove Shortener Directory')
         result = show_quicksearch(self._suggest_shortener)
-        if result:
+        # Enter on a query without a match returns (query, None).
+        if result and result[1]:
             #
             # Remove the shortener from the list of
             # shorteners.

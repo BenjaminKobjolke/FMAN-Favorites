@@ -87,6 +87,15 @@ class TransferToFavoriteTests(FavoritesTestBase):
 
         command.pane.run_command.assert_not_called()
 
+    def test_go_to_favorite_ignores_query_without_match(self):
+        command = self.favorites.GoToFavorite()
+        command.pane = Mock(spec=_Pane)
+        self.fman.show_quicksearch.return_value = ('3954898958', None)
+
+        command()
+
+        command.pane.set_path.assert_not_called()
+
     def test_transfer_suggestions_include_only_local_favorites(self):
         self._write_favorites('Project|' + self.temp_dir.name + '\n')
         self.settings['show_ftp'] = True
